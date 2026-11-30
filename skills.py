@@ -1578,7 +1578,32 @@ Example system: Cu(phen)₂Cl₂ complex in MeCN solvent.
   • Subsample with cpptraj "trajin mmNPT.reim.nc 1 last 5" for a sparser set.
 """.strip()
 
+class EnergyDifferenceSkill(PlannerSkill):
+    """Exact calc_expr schema for energy differences (gaps, relative energies)."""
 
+    name = "energy_difference"
+
+    priority = 26  # just after ThermochemistrySkill (25), before TSSearchSkill (27)
+
+    _KEYWORDS = ("difference", "gap", "relative energ", "energy change",
+                 "delta e", "deltae", "δe","Δe","reaction energy")
+
+    def matches(self, user_text: str, state: Dict[str, Any]) -> bool:
+        low = user_text.lower()
+        return any(kw in low for kw in self._KEYWORDS)
+    def render(self, user_text: str, state: Dict[str, Any]) -> str:
+        return """SKILL: Energy differences (calc_expr example)
+────────────────────────────────────────────────────────────
+
+Minimal calc_expr node for a difference of two energies
+(e.g. a singlet-triplet gap):
+
+  {"id": "calc_gap", "kind": "calc_expr",
+   "needs": ["opt_s", "opt_t"],
+   "needs_artifacts": ["E_S_eh", "E_T_eh"],
+   "expr": "(E_S_eh - E_T_eh) * 627.509474",
+   "product": {"gap_kcal": "value"}}
+""".strip()
 # ---------------------------------------------------------------------------
 # Registry and dispatcher
 # ---------------------------------------------------------------------------
@@ -1600,6 +1625,7 @@ SKILL_REGISTRY: List[PlannerSkill] = [
     EASSkill(),
     FSSHInitialConditionsSkill(),
     NBOSkill(),
+    EnergyDifferenceSkill(),
 ]
 
 
